@@ -1,0 +1,42 @@
+// screens/ProjectsScreen.js
+import React, { useEffect, useState, useContext } from "react";
+import { View, Text, FlatList, TouchableOpacity } from "react-native";
+import { collection, onSnapshot } from "firebase/firestore";
+import { db } from "../firebaseConfig";
+import { ProjectContext } from "../ProjectContext";
+
+export default function ProjectsScreen({ navigation }) {
+  const [projects, setProjects] = useState([]);
+  const { setSelectedProject } = useContext(ProjectContext);
+
+  useEffect(() => {
+    const unsub = onSnapshot(collection(db, "projects"), (snapshot) => {
+      const data = snapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      }));
+      setProjects(data);
+    });
+    return () => unsub();
+  }, []);
+
+  return (
+    <FlatList
+      data={projects}
+      keyExtractor={(item) => item.id}
+      renderItem={({ item }) => (
+        <TouchableOpacity
+          onPress={() => {
+            setSelectedProject(item);
+            navigation.navigate("Tasks");
+          }}
+        >
+          <View style={{ padding: 16, borderBottomWidth: 1 }}>
+            <Text style={{ fontSize: 18 }}>{item.name}</Text>
+            <Text style={{ color: "gray" }}>{item.tasks?.length || 0} tasks</Text>
+          </View>
+        </TouchableOpacity>
+      )}
+    />
+  );
+}
